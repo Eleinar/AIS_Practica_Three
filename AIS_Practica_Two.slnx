@@ -5,5 +5,6 @@
   <Project Path="Model/Model.csproj" />
   <Project Path="Presenter/Presenter.csproj" Id="a5446448-6098-4c2a-8a7b-658aab9d3072" />
   <Project Path="Shared/Shared.csproj" Id="df6464d4-9d3a-488f-b367-ac18a041f1da" />
+  <Project Path="StartApp/StartApp.csproj" />
   <Project Path="WinForms/WinForms.csproj" />
 </Solution>

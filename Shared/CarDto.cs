@@ -1,29 +1,41 @@
+using System.Runtime.CompilerServices;
+
 namespace Shared
 {
     /// <summary>
     /// DTO автомобиля
     /// </summary>
-    public class CarDto
+    public class CarDto : BindableDto
     {
-       
-        public string LicensePlate { get; set; } = string.Empty;
+        private string _licensePlate = string.Empty;
+        private int _brandId;
+        private string _brandName = string.Empty;
+        private string _modelName = string.Empty;
+        private int _productionYear;
+        private float _horsePower;
+        private float _fuelTankVolume;
+        private float _fuelConsumption;
+        private string _color = string.Empty;
+        private byte[]? _image;
 
-        public int BrandId { get; set; }
+        public string LicensePlate { get => _licensePlate; set => SetProperty(ref _licensePlate, value); }
 
-        public string BrandName { get; set; } = string.Empty;
+        public int BrandId { get => _brandId; set => SetProperty(ref _brandId, value); }
 
-        public string ModelName { get; set; } = string.Empty;
+        public string BrandName { get => _brandName; set => SetProperty(ref _brandName, value); }
 
-        public int ProductionYear { get; set; }
+        public string ModelName { get => _modelName; set => SetProperty(ref _modelName, value); }
 
-        public float HorsePower { get; set; }
+        public int ProductionYear { get => _productionYear; set => SetProperty(ref _productionYear, value); }
 
-        public float FuelTankVolume { get; set; }
+        public float HorsePower { get => _horsePower; set => SetProperty(ref _horsePower, value); }
 
-        public float FuelConsumption { get; set; }
+        public float FuelTankVolume { get => _fuelTankVolume; set => SetProperty(ref _fuelTankVolume, value); }
 
-        public string Color { get; set; } = string.Empty;
+        public float FuelConsumption { get => _fuelConsumption; set => SetProperty(ref _fuelConsumption, value); }
 
-        public byte[]? Image { get; set; }
+        public string Color { get => _color; set => SetProperty(ref _color, value); }
+
+        public byte[]? Image { get => _image; set => SetProperty(ref _image, value); }
     }
 }
