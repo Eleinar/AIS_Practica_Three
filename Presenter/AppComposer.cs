@@ -26,13 +26,5 @@ namespace Presenter
 
             return new MainPresenter(view, model);
         }
-
-        /// <summary>Creates the ViewModel-first manager for the WPF application.</summary>
-        public static ViewModelManager CreateViewModelManager(IViewInteraction viewInteraction)
-        {
-            ArgumentNullException.ThrowIfNull(viewInteraction);
-            _kernel ??= new StandardKernel(new SimpleConfigModule());
-            return new ViewModelManager(_kernel.Get<IModel>(), viewInteraction);
-        }
     }
 }
