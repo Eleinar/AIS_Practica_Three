@@ -3,12 +3,20 @@ using Shared;
 namespace BusinessLogic
 {
     /// <summary>
-    /// Контракт слоя Model для Presenter: работа через DTO и события о выполненной работе.
+    /// Контракт слоя Model для Presenter: работа через DTO и события.
+    /// результат запроса приходит событием с данными
+    /// (<see cref="CarsLoaded"/>, <see cref="BrandsLoaded"/>), результат изменения — событием о проделанной работе.
     /// Presenter зависит только от этого интерфейса (DIP / Facade).
     /// </summary>
     public interface IModel
     {
         #region События Model (на них подписан Presenter)
+
+        /// <summary>Автомобили получены: данные в аргументах события</summary>
+        event EventHandler<CarsLoadedEventArgs>? CarsLoaded;
+
+        /// <summary>Бренды получены: данные в аргументах события</summary>
+        event EventHandler<BrandsLoadedEventArgs>? BrandsLoaded;
 
         /// <summary>Данные об автомобилях изменились (добавление, изменение, удаление)</summary>
         event EventHandler? CarsChanged;
@@ -21,25 +29,25 @@ namespace BusinessLogic
 
         #endregion
 
-        #region Запросы
+        #region Запросы (результат приходит событиями CarsLoaded / BrandsLoaded)
 
-        /// <summary>Возвращает все автомобили</summary>
-        IReadOnlyList<CarDto> GetAllCars();
+        /// <summary>Запрашивает все автомобили</summary>
+        void LoadAllCars();
 
-        /// <summary>Возвращает все бренды</summary>
-        IReadOnlyList<BrandDto> GetAllBrands();
+        /// <summary>Запрашивает все бренды</summary>
+        void LoadAllBrands();
 
-        /// <summary>Возвращает автомобили выбранного бренда</summary>
+        /// <summary>Запрашивает автомобили выбранного бренда</summary>
         /// <param name="brandId">Идентификатор бренда</param>
-        IReadOnlyList<CarDto> GetCarsByBrand(int brandId);
+        void LoadCarsByBrand(int brandId);
 
-        /// <summary>Возвращает автомобили с расходом не выше заданного</summary>
+        /// <summary>Запрашивает автомобили с расходом не выше заданного</summary>
         /// <param name="maxFuelConsumption">Максимальный расход, л/100 км</param>
-        IReadOnlyList<CarDto> GetCarsByMaxFuelConsumption(float maxFuelConsumption);
+        void LoadCarsByMaxFuelConsumption(float maxFuelConsumption);
 
-        /// <summary>Ищет автомобили по госномеру или его началу</summary>
+        /// <summary>Запрашивает автомобили по госномеру или его началу</summary>
         /// <param name="query">Госномер или его начало</param>
-        IReadOnlyList<CarDto> SearchCarsByLicensePlate(string? query);
+        void SearchCarsByLicensePlate(string? query);
 
         #endregion
 

@@ -5,7 +5,12 @@ namespace Presenter
 {
     /// <summary>
     /// Presenter главной View. Знает только абстракции: <see cref="IMainView"/> (Shared) и <see cref="IModel"/>.
-    /// Подписан на события View и Model
+    /// Связывает слои событиями:
+    /// <list type="bullet">
+    /// <item>View → Presenter → Model: событие View превращается в вызов метода Model;</item>
+    /// <item>Model → Presenter → View: данные приходят в аргументах событий Model
+    /// (<see cref="IModel.CarsLoaded"/>, <see cref="IModel.BrandsLoaded"/>) и сразу передаются в методы View.</item>
+    /// </list>
     /// </summary>
     public class MainPresenter : IDisposable
     {
@@ -13,9 +18,10 @@ namespace Presenter
         private readonly IModel _model;
 
         /// <summary>
-        /// Текущая выборка автомобилей
+        /// Последний запрос автомобилей (все / по бренду / по расходу / по номеру).
+        /// После изменения данных Presenter повторяет именно его, а не сбрасывает фильтр пользователя
         /// </summary>
-        private Func<IReadOnlyList<CarDto>> _carsQuery;
+        private Action _reloadCars;
 
         private bool _disposed;
 
@@ -28,7 +34,7 @@ namespace Presenter
         {
             _view = view ?? throw new ArgumentNullException(nameof(view));
             _model = model ?? throw new ArgumentNullException(nameof(model));
-            _carsQuery = _model.GetAllCars;
+            _reloadCars = _model.LoadAllCars;
 
             SubscribeToView();
             SubscribeToModel();
@@ -55,13 +61,16 @@ namespace Presenter
 
         private void SubscribeToModel()
         {
+            _model.CarsLoaded += OnCarsLoaded;
+            _model.BrandsLoaded += OnBrandsLoaded;
             _model.CarsChanged += OnCarsChanged;
             _model.BrandsChanged += OnBrandsChanged;
             _model.OperationFailed += OnOperationFailed;
         }
 
         /// <summary>
-        /// Отписывается от View и Model
+        /// Отписывается от View и Model. Model живёт дольше View (Singleton),
+        /// поэтому без отписки «мёртвый» Presenter продолжал бы получать её события
         /// </summary>
         public void Dispose()
         {
@@ -83,32 +92,34 @@ namespace Presenter
             _view.UpdateBrandRequested -= OnUpdateBrandRequested;
             _view.DeleteBrandRequested -= OnDeleteBrandRequested;
 
+            _model.CarsLoaded -= OnCarsLoaded;
+            _model.BrandsLoaded -= OnBrandsLoaded;
             _model.CarsChanged -= OnCarsChanged;
             _model.BrandsChanged -= OnBrandsChanged;
             _model.OperationFailed -= OnOperationFailed;
         }
-        
+
         #endregion
 
-        #region События View в Presenter
+        #region События View → Presenter → Model
 
         private void OnViewLoaded(object? sender, EventArgs e) =>
-            Safe(() => { ShowBrands(); RefreshCars(); });
+            Safe(() => { _model.LoadAllBrands(); _reloadCars(); });
 
         private void OnShowAllCarsRequested(object? sender, EventArgs e) =>
-            Safe(() => ApplyCarsQuery(_model.GetAllCars));
+            Safe(() => RequestCars(_model.LoadAllCars));
 
         private void OnRefreshBrandsRequested(object? sender, EventArgs e) =>
-            Safe(ShowBrands);
+            Safe(_model.LoadAllBrands);
 
         private void OnFindByBrandRequested(object? sender, int brandId) =>
-            Safe(() => ApplyCarsQuery(() => _model.GetCarsByBrand(brandId)));
+            Safe(() => RequestCars(() => _model.LoadCarsByBrand(brandId)));
 
         private void OnFindByFuelRequested(object? sender, float maxFuelConsumption) =>
-            Safe(() => ApplyCarsQuery(() => _model.GetCarsByMaxFuelConsumption(maxFuelConsumption)));
+            Safe(() => RequestCars(() => _model.LoadCarsByMaxFuelConsumption(maxFuelConsumption)));
 
         private void OnFindByPlateRequested(object? sender, string query) =>
-            Safe(() => ApplyCarsQuery(() => _model.SearchCarsByLicensePlate(query)));
+            Safe(() => RequestCars(() => _model.SearchCarsByLicensePlate(query)));
 
         private void OnAddCarRequested(object? sender, CarDto car) => Safe(() => _model.AddCar(car));
 
@@ -123,48 +134,42 @@ namespace Presenter
 
         private void OnDeleteBrandRequested(object? sender, int brandId) => Safe(() => _model.DeleteBrand(brandId));
 
+        /// <summary>
+        /// Запоминает запрос автомобилей как текущий и выполняет его
+        /// </summary>
+        private void RequestCars(Action request)
+        {
+            _reloadCars = request;
+            request();
+        }
+
         #endregion
 
-        #region События Model в Presenter
+        #region События Model → Presenter → View
 
-        /// <summary>
-        /// Автомобили изменились
-        /// </summary>
-        private void OnCarsChanged(object? sender, EventArgs e) => Safe(RefreshCars);
+        /// <summary>Данные автомобилей пришли из Model — сразу отдаём их View</summary>
+        private void OnCarsLoaded(object? sender, CarsLoadedEventArgs e) =>
+            Safe(() => _view.ShowCars(e.Cars));
 
-        /// <summary>
-        /// Бренды изменились
-        /// </summary>
+        /// <summary>Данные брендов пришли из Model — сразу отдаём их View</summary>
+        private void OnBrandsLoaded(object? sender, BrandsLoadedEventArgs e) =>
+            Safe(() => _view.ShowBrands(e.Brands));
+
+        /// <summary>Автомобили изменились: повторяем текущий запрос, Model пришлёт свежие данные</summary>
+        private void OnCarsChanged(object? sender, EventArgs e) => Safe(_reloadCars);
+
+        /// <summary>Бренды изменились: запрашиваем бренды и автомобили (в карточках показан бренд)</summary>
         private void OnBrandsChanged(object? sender, EventArgs e) =>
-            Safe(() => { ShowBrands(); RefreshCars(); });
+            Safe(() => { _model.LoadAllBrands(); _reloadCars(); });
 
-        /// <summary>
-        /// Ошибка в операции
-        /// </summary>
+        /// <summary>Бизнес-логика отклонила операцию: сообщаем об этом View</summary>
         private void OnOperationFailed(object? sender, OperationFailedEventArgs e) =>
             _view.ShowError(e.Message);
 
         #endregion
 
-        #region Отрисовка
-
         /// <summary>
-        /// Выполняет выборку автомобилей, запоминает её как текущую и отдаёт результат View.
-        /// </summary>
-        private void ApplyCarsQuery(Func<IReadOnlyList<CarDto>> query)
-        {
-            IReadOnlyList<CarDto> cars = query();
-            _carsQuery = query;
-            _view.ShowCars(cars);
-        }
-
-        private void RefreshCars() => _view.ShowCars(_carsQuery());
-
-        private void ShowBrands() => _view.ShowBrands(_model.GetAllBrands());
-
-        /// <summary>
-        /// Выполняет действие
-        /// при исключении показывает ошибку во View
+        /// Выполняет действие; при исключении показывает ошибку во View
         /// </summary>
         private void Safe(Action action)
         {
@@ -177,7 +182,5 @@ namespace Presenter
                 _view.ShowError($"Ошибка при обращении к данным:\n{ex.InnerException?.Message ?? ex.Message}");
             }
         }
-
-        #endregion
     }
 }

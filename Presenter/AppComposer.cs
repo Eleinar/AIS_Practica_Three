@@ -5,11 +5,13 @@ using Shared;
 namespace Presenter
 {
     /// <summary>
-    /// Точка сборки приложения
-    /// Создаёт контейнер, получает Model и связывает её с переданной View через Presenter.
+    /// Точка сборки приложения (находится в Presenter, см. задание).
+    /// Создаёт IoC-контейнер, получает Model и связывает её с переданной View через Presenter.
+    /// Одна и та же сборка используется для любой View: WinForms, консоль
     /// </summary>
     public static class AppComposer
     {
+        // Контейнер держим живым: он владеет Singleton-репозиториями и моделью
         private static IKernel? _kernel;
 
         /// <summary>

@@ -515,9 +515,7 @@ namespace ConsoleApp
 
         private static string Number(float value) => value.ToString("0.##", CultureInfo.CurrentCulture);
 
-        /// <summary>
-        /// Обрезает строку до заданной ширины, добавляя многоточие
-        /// </summary>
+        /// <summary>Обрезает строку до заданной ширины, добавляя многоточие</summary>
         private static string Fit(string value, int width) =>
             value.Length <= width ? value : value[..(width - 1)] + "…";
 

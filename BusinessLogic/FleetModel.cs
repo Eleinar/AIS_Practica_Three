@@ -14,6 +14,12 @@ namespace BusinessLogic
         private readonly ILogic _logic;
 
         /// <inheritdoc/>
+        public event EventHandler<CarsLoadedEventArgs>? CarsLoaded;
+
+        /// <inheritdoc/>
+        public event EventHandler<BrandsLoadedEventArgs>? BrandsLoaded;
+
+        /// <inheritdoc/>
         public event EventHandler? CarsChanged;
 
         /// <inheritdoc/>
@@ -34,23 +40,56 @@ namespace BusinessLogic
         #region Запросы
 
         /// <inheritdoc/>
-        public IReadOnlyList<CarDto> GetAllCars() => ToDtos(_logic.GetAllCars());
+        public void LoadAllCars() => LoadCars(_logic.GetAllCars);
 
         /// <inheritdoc/>
-        public IReadOnlyList<BrandDto> GetAllBrands() =>
-            _logic.GetAllBrands().Select(b => b.ToDto()).ToList();
+        public void LoadAllBrands()
+        {
+            List<BrandDto> brands;
+            try
+            {
+                brands = _logic.GetAllBrands().Select(b => b.ToDto()).ToList();
+            }
+            catch (Exception ex)
+            {
+                RaiseFailed("Не удалось получить список брендов.", ex);
+                return;
+            }
+
+            BrandsLoaded?.Invoke(this, new BrandsLoadedEventArgs(brands));
+        }
 
         /// <inheritdoc/>
-        public IReadOnlyList<CarDto> GetCarsByBrand(int brandId) =>
-            ToDtos(_logic.GetCarsByBrand(brandId));
+        public void LoadCarsByBrand(int brandId) =>
+            LoadCars(() => _logic.GetCarsByBrand(brandId));
 
         /// <inheritdoc/>
-        public IReadOnlyList<CarDto> GetCarsByMaxFuelConsumption(float maxFuelConsumption) =>
-            ToDtos(_logic.GetCarsByMaxFuelConsumption(maxFuelConsumption));
+        public void LoadCarsByMaxFuelConsumption(float maxFuelConsumption) =>
+            LoadCars(() => _logic.GetCarsByMaxFuelConsumption(maxFuelConsumption));
 
         /// <inheritdoc/>
-        public IReadOnlyList<CarDto> SearchCarsByLicensePlate(string? query) =>
-            ToDtos(_logic.SearchCarsByLicensePlate(query));
+        public void SearchCarsByLicensePlate(string? query) =>
+            LoadCars(() => _logic.SearchCarsByLicensePlate(query));
+
+        /// <summary>
+        /// Выполняет выборку, преобразует результат в DTO и отдаёт его событием <see cref="CarsLoaded"/>
+        /// </summary>
+        /// <param name="query">Выборка автомобилей из бизнес-логики</param>
+        private void LoadCars(Func<List<Car>> query)
+        {
+            List<CarDto> cars;
+            try
+            {
+                cars = ToDtos(query());
+            }
+            catch (Exception ex)
+            {
+                RaiseFailed("Не удалось получить список автомобилей.", ex);
+                return;
+            }
+
+            CarsLoaded?.Invoke(this, new CarsLoadedEventArgs(cars));
+        }
 
         /// <summary>
         /// Преобразует автомобили в DTO, подставляя названия брендов одним запросом
@@ -123,9 +162,17 @@ namespace BusinessLogic
             }
             catch (Exception ex)
             {
-                string details = ex.InnerException?.Message ?? ex.Message;
-                OperationFailed?.Invoke(this, new OperationFailedEventArgs($"{errorMessage}\n{details}"));
+                RaiseFailed(errorMessage, ex);
             }
+        }
+
+        /// <summary>
+        /// Сообщает о неудаче, добавляя к тексту причину из исключения
+        /// </summary>
+        private void RaiseFailed(string message, Exception ex)
+        {
+            string details = ex.InnerException?.Message ?? ex.Message;
+            OperationFailed?.Invoke(this, new OperationFailedEventArgs($"{message}\n{details}"));
         }
 
         private void RaiseCarsChanged() => CarsChanged?.Invoke(this, EventArgs.Empty);
