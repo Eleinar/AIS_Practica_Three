@@ -1,11 +1,12 @@
 using System.Windows;
 using Presenter;
+using ViewModels;
 
 namespace WpfView
 {
     public partial class App : Application
     {
-        private ViewModelManager? _viewModelManager;
+        private ViewManager? _viewManager;
 
         protected override void OnStartup(StartupEventArgs e)
         {
@@ -13,11 +14,10 @@ namespace WpfView
 
             try
             {
-                _viewModelManager = AppComposer.CreateViewModelManager(new WpfViewInteraction());
-                MainViewModel initialViewModel = _viewModelManager.CreateMainViewModel();
-                View initialView = new ViewManager().CreateView(initialViewModel);
-                MainWindow = initialView;
-                initialView.Show();
+                ViewModelManager viewModelManager = AppComposer.CreateViewModelManager(new WpfViewInteraction());
+                _viewManager = new ViewManager(viewModelManager);
+                _viewManager.Start();
+                MainWindow = _viewManager.MainWindow;
             }
             catch (Exception ex)
             {
@@ -29,7 +29,7 @@ namespace WpfView
 
         protected override void OnExit(ExitEventArgs e)
         {
-            _viewModelManager?.Dispose();
+            _viewManager?.Dispose();
             base.OnExit(e);
         }
     }

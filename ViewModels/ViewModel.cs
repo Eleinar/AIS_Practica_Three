@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace Presenter
+namespace ViewModels
 {
     /// <summary>Base class for presentation models with change notifications.</summary>
     public abstract class ViewModel : INotifyPropertyChanged

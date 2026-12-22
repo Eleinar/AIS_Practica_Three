@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Presenter\Presenter.csproj" />
+    <ProjectReference Include="..\ViewModels\ViewModels.csproj" />
     <ProjectReference Include="..\Shared\Shared.csproj" />
   </ItemGroup>
 

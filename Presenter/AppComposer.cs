@@ -1,6 +1,7 @@
 using BusinessLogic;
 using Ninject;
 using Shared;
+using ViewModels;
 
 namespace Presenter
 {

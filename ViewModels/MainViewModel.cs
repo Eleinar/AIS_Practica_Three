@@ -3,32 +3,30 @@ using System.Globalization;
 using BusinessLogic;
 using Shared;
 
-namespace Presenter
+namespace ViewModels
 {
     /// <summary>Exposes fleet data and user actions to the WPF view.</summary>
     public sealed class MainViewModel : ViewModel, IDisposable
     {
         private readonly IModel _model;
         private readonly IViewInteraction _viewInteraction;
+        private readonly IViewModelNavigation _navigation;
         private Action _reloadCars;
-        private CarDto _carDraft = new();
-        private BrandDto _brandDraft = new();
         private CarDto? _selectedCar;
         private BrandDto? _selectedBrand;
         private BrandDto? _filterBrand;
         private string _plateQuery = string.Empty;
         private string _maxFuelConsumption = string.Empty;
         private string _statusMessage = "Загрузка данных…";
-        private string _carImageStatus = "Фото не выбрано.";
         private bool _operationFailed;
         private bool _disposed;
 
-        public MainViewModel(IModel model, IViewInteraction viewInteraction)
+        public MainViewModel(IModel model, IViewInteraction viewInteraction, IViewModelNavigation navigation)
         {
             _model = model ?? throw new ArgumentNullException(nameof(model));
             _viewInteraction = viewInteraction ?? throw new ArgumentNullException(nameof(viewInteraction));
+            _navigation = navigation ?? throw new ArgumentNullException(nameof(navigation));
             _reloadCars = _model.LoadAllCars;
-            _carDraft.PropertyChanged += OnCarDraftPropertyChanged;
 
             Cars = new BindingList<CarDto>();
             Brands = new BindingList<BrandDto>();
@@ -39,16 +37,12 @@ namespace Presenter
             FilterByBrandCommand = new RelayCommand(FilterByBrand);
             FilterByFuelCommand = new RelayCommand(FilterByFuel);
             ClearFiltersCommand = new RelayCommand(ClearFilters);
-            NewCarCommand = new RelayCommand(() => { SelectedCar = null; CarDraft = new CarDto(); });
-            AddCarCommand = new RelayCommand(AddCar);
-            UpdateCarCommand = new RelayCommand(UpdateCar, () => SelectedCar != null);
             DeleteCarCommand = new RelayCommand(DeleteCar, () => SelectedCar != null);
-            ChooseCarImageCommand = new RelayCommand(ChooseCarImage);
-            ClearCarImageCommand = new RelayCommand(() => CarDraft.Image = null);
-            NewBrandCommand = new RelayCommand(() => { SelectedBrand = null; BrandDraft = new BrandDto(); });
-            AddBrandCommand = new RelayCommand(AddBrand);
-            UpdateBrandCommand = new RelayCommand(UpdateBrand, () => SelectedBrand != null);
             DeleteBrandCommand = new RelayCommand(DeleteBrand, () => SelectedBrand != null);
+            OpenNewCarWindowCommand = new RelayCommand(() => _navigation.OpenCarEditor(null));
+            OpenEditCarWindowCommand = new RelayCommand(() => _navigation.OpenCarEditor(SelectedCar), () => SelectedCar != null);
+            OpenNewBrandWindowCommand = new RelayCommand(() => _navigation.OpenBrandEditor(null));
+            OpenEditBrandWindowCommand = new RelayCommand(() => _navigation.OpenBrandEditor(SelectedBrand), () => SelectedBrand != null);
 
             _model.CarsLoaded += OnCarsLoaded;
             _model.BrandsLoaded += OnBrandsLoaded;
@@ -66,35 +60,12 @@ namespace Presenter
         public RelayCommand FilterByBrandCommand { get; }
         public RelayCommand FilterByFuelCommand { get; }
         public RelayCommand ClearFiltersCommand { get; }
-        public RelayCommand NewCarCommand { get; }
-        public RelayCommand AddCarCommand { get; }
-        public RelayCommand UpdateCarCommand { get; }
         public RelayCommand DeleteCarCommand { get; }
-        public RelayCommand ChooseCarImageCommand { get; }
-        public RelayCommand ClearCarImageCommand { get; }
-        public RelayCommand NewBrandCommand { get; }
-        public RelayCommand AddBrandCommand { get; }
-        public RelayCommand UpdateBrandCommand { get; }
         public RelayCommand DeleteBrandCommand { get; }
-
-        public CarDto CarDraft
-        {
-            get => _carDraft;
-            private set
-            {
-                if (ReferenceEquals(_carDraft, value)) return;
-                _carDraft.PropertyChanged -= OnCarDraftPropertyChanged;
-                if (!SetProperty(ref _carDraft, value)) return;
-                _carDraft.PropertyChanged += OnCarDraftPropertyChanged;
-                UpdateCarImageStatus();
-            }
-        }
-
-        public BrandDto BrandDraft
-        {
-            get => _brandDraft;
-            private set => SetProperty(ref _brandDraft, value);
-        }
+        public RelayCommand OpenNewCarWindowCommand { get; }
+        public RelayCommand OpenEditCarWindowCommand { get; }
+        public RelayCommand OpenNewBrandWindowCommand { get; }
+        public RelayCommand OpenEditBrandWindowCommand { get; }
 
         public CarDto? SelectedCar
         {
@@ -102,13 +73,9 @@ namespace Presenter
             set
             {
                 if (!SetProperty(ref _selectedCar, value)) return;
-                NotifyPropertyChanged(nameof(IsEditingCar));
-                CarDraft = value == null ? new CarDto() : Copy(value);
                 UpdateSelectionCommands();
             }
         }
-
-        public bool IsEditingCar => SelectedCar != null;
 
         public BrandDto? SelectedBrand
         {
@@ -116,7 +83,6 @@ namespace Presenter
             set
             {
                 if (!SetProperty(ref _selectedBrand, value)) return;
-                BrandDraft = value == null ? new BrandDto() : Copy(value);
                 UpdateSelectionCommands();
             }
         }
@@ -143,12 +109,6 @@ namespace Presenter
         {
             get => _statusMessage;
             private set => SetProperty(ref _statusMessage, value);
-        }
-
-        public string CarImageStatus
-        {
-            get => _carImageStatus;
-            private set => SetProperty(ref _carImageStatus, value);
         }
 
         private void RefreshAll()
@@ -200,76 +160,10 @@ namespace Presenter
             request();
         }
 
-        private void AddCar()
-        {
-            if (string.IsNullOrWhiteSpace(CarDraft.LicensePlate) || string.IsNullOrWhiteSpace(CarDraft.ModelName))
-            {
-                StatusMessage = "Укажите госномер и модель автомобиля.";
-                return;
-            }
-            if (CarDraft.BrandId <= 0)
-            {
-                StatusMessage = "Выберите бренд автомобиля.";
-                return;
-            }
-
-            ExecuteMutation(() => _model.AddCar(Copy(CarDraft)), "Автомобиль добавлен.");
-        }
-
-        private void UpdateCar()
-        {
-            if (SelectedCar == null) return;
-            if (string.IsNullOrWhiteSpace(CarDraft.ModelName) || CarDraft.BrandId <= 0)
-            {
-                StatusMessage = "Укажите модель и бренд автомобиля.";
-                return;
-            }
-
-            CarDraft.LicensePlate = SelectedCar.LicensePlate;
-            ExecuteMutation(() => _model.UpdateCar(Copy(CarDraft)), "Изменения автомобиля сохранены.");
-        }
-
         private void DeleteCar()
         {
             if (SelectedCar != null && _viewInteraction.ConfirmDelete($"автомобиль {SelectedCar.LicensePlate}"))
                 ExecuteMutation(() => _model.DeleteCar(SelectedCar.LicensePlate), "Автомобиль удалён.");
-        }
-
-        private void ChooseCarImage()
-        {
-            try
-            {
-                byte[]? image = _viewInteraction.PickCarImage();
-                if (image != null) CarDraft.Image = image;
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Не удалось загрузить фото: {ex.Message}";
-            }
-        }
-
-        private void AddBrand()
-        {
-            if (string.IsNullOrWhiteSpace(BrandDraft.Name))
-            {
-                StatusMessage = "Введите название бренда.";
-                return;
-            }
-
-            ExecuteMutation(() => _model.AddBrand(Copy(BrandDraft)), "Бренд добавлен.");
-        }
-
-        private void UpdateBrand()
-        {
-            if (SelectedBrand == null) return;
-            if (string.IsNullOrWhiteSpace(BrandDraft.Name))
-            {
-                StatusMessage = "Введите название бренда.";
-                return;
-            }
-
-            BrandDraft.Id = SelectedBrand.Id;
-            ExecuteMutation(() => _model.UpdateBrand(Copy(BrandDraft)), "Изменения бренда сохранены.");
         }
 
         private void DeleteBrand()
@@ -296,7 +190,6 @@ namespace Presenter
         {
             Replace(Cars, e.Cars);
             SelectedCar = null;
-            CarDraft = new CarDto();
             StatusMessage = $"Найдено автомобилей: {Cars.Count}.";
         }
 
@@ -308,7 +201,6 @@ namespace Presenter
                 ? Brands.FirstOrDefault(brand => brand.Id == filterId.Value)
                 : null;
             SelectedBrand = null;
-            BrandDraft = new BrandDto();
             StatusMessage = $"Загружено брендов: {Brands.Count}.";
         }
 
@@ -326,20 +218,12 @@ namespace Presenter
             StatusMessage = e.Message;
         }
 
-        private void OnCarDraftPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(CarDto.Image)) UpdateCarImageStatus();
-        }
-
-        private void UpdateCarImageStatus() =>
-            CarImageStatus = CarDraft.Image is { Length: > 0 } ? "Фото прикреплено." : "Фото не выбрано.";
-
         private void UpdateSelectionCommands()
         {
-            UpdateCarCommand.NotifyCanExecuteChanged();
             DeleteCarCommand.NotifyCanExecuteChanged();
-            UpdateBrandCommand.NotifyCanExecuteChanged();
             DeleteBrandCommand.NotifyCanExecuteChanged();
+            OpenEditCarWindowCommand.NotifyCanExecuteChanged();
+            OpenEditBrandWindowCommand.NotifyCanExecuteChanged();
         }
 
         private static void Replace<T>(BindingList<T> target, IEnumerable<T> items)
@@ -357,32 +241,10 @@ namespace Presenter
             }
         }
 
-        private static CarDto Copy(CarDto value) => new()
-        {
-            LicensePlate = value.LicensePlate,
-            BrandId = value.BrandId,
-            BrandName = value.BrandName,
-            ModelName = value.ModelName,
-            ProductionYear = value.ProductionYear,
-            HorsePower = value.HorsePower,
-            FuelTankVolume = value.FuelTankVolume,
-            FuelConsumption = value.FuelConsumption,
-            Color = value.Color,
-            Image = value.Image
-        };
-
-        private static BrandDto Copy(BrandDto value) => new()
-        {
-            Id = value.Id,
-            Name = value.Name,
-            Country = value.Country
-        };
-
         public void Dispose()
         {
             if (_disposed) return;
             _disposed = true;
-            _carDraft.PropertyChanged -= OnCarDraftPropertyChanged;
             _model.CarsLoaded -= OnCarsLoaded;
             _model.BrandsLoaded -= OnBrandsLoaded;
             _model.CarsChanged -= OnCarsChanged;

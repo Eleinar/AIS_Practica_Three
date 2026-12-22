@@ -1,6 +1,6 @@
 using System.Windows.Input;
 
-namespace Presenter
+namespace ViewModels
 {
     /// <summary>Command implementation for actions exposed by view models.</summary>
     public sealed class RelayCommand : ICommand
