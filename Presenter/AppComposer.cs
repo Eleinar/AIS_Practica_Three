@@ -30,7 +30,7 @@ namespace Presenter
             return new MainPresenter(view, model);
         }
 
-        /// <summary>Creates a ViewModel manager using the application's shared model.</summary>
+        /// <summary>Создаёт менеджер ViewModel, используя общую модель приложения.</summary>
         public static ViewModelManager CreateViewModelManager(IViewInteraction viewInteraction)
         {
             ArgumentNullException.ThrowIfNull(viewInteraction);

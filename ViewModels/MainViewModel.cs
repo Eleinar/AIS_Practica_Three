@@ -5,7 +5,7 @@ using Shared;
 
 namespace ViewModels
 {
-    /// <summary>Exposes fleet data and user actions to the WPF view.</summary>
+    /// <summary>Предоставляет данные автопарка и пользовательские команды для WPF-представления.</summary>
     public sealed class MainViewModel : ViewModel, IDisposable
     {
         private readonly IModel _model;
@@ -21,6 +21,13 @@ namespace ViewModels
         private bool _operationFailed;
         private bool _disposed;
 
+        /// <summary>
+        /// Конструктор
+        /// </summary>
+        /// <param name="model"></param>
+        /// <param name="viewInteraction"></param>
+        /// <param name="navigation"></param>
+        /// <exception cref="ArgumentNullException"></exception>
         public MainViewModel(IModel model, IViewInteraction viewInteraction, IViewModelNavigation navigation)
         {
             _model = model ?? throw new ArgumentNullException(nameof(model));
@@ -31,6 +38,7 @@ namespace ViewModels
             Cars = new BindingList<CarDto>();
             Brands = new BindingList<BrandDto>();
 
+            //Команды для обработки логики
             RefreshCommand = new RelayCommand(RefreshAll);
             ShowAllCarsCommand = new RelayCommand(() => RequestCars(_model.LoadAllCars));
             SearchByPlateCommand = new RelayCommand(SearchByPlate);
@@ -44,6 +52,7 @@ namespace ViewModels
             OpenNewBrandWindowCommand = new RelayCommand(() => _navigation.OpenBrandEditor(null));
             OpenEditBrandWindowCommand = new RelayCommand(() => _navigation.OpenBrandEditor(SelectedBrand), () => SelectedBrand != null);
 
+            //Подписка на события модели
             _model.CarsLoaded += OnCarsLoaded;
             _model.BrandsLoaded += OnBrandsLoaded;
             _model.CarsChanged += OnCarsChanged;

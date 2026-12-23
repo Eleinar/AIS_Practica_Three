@@ -3,7 +3,7 @@ using ViewModels;
 
 namespace WpfView;
 
-/// <summary>Maps view model types to WPF windows and tracks their lifetime.</summary>
+/// <summary>Связывает типы моделей представления с окнами WPF и управляет временем их жизни.</summary>
 public sealed class ViewManager : IDisposable
 {
     private readonly ViewModelManager _viewModelManager;
@@ -23,13 +23,13 @@ public sealed class ViewManager : IDisposable
     {
         View view = e.ViewModel switch
         {
-            MainViewModel vm => new MainWindow(vm),
-            CarEditorViewModel vm => new CarEditorWindow(vm),
-            BrandEditorViewModel vm => new BrandEditorWindow(vm),
-            _ => throw new ArgumentException($"Окно для {e.ViewModel.GetType().Name} не зарегистрировано.")
+            MainViewModel => new MainWindow(),
+            CarEditorViewModel => new CarEditorWindow(),
+            BrandEditorViewModel => new BrandEditorWindow(),
+            _ => throw new ArgumentException("Для этой ViewModel не зарегистрировано представление.")
         };
 
-        view.DataContext = e.ViewModel;
+        view.SetViewModel(e.ViewModel);
         _views.Add(e.ViewModel, view);
         view.Closed += (_, _) => _views.Remove(e.ViewModel);
 

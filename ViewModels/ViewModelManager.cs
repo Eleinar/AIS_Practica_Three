@@ -3,7 +3,7 @@ using Shared;
 
 namespace ViewModels;
 
-/// <summary>Creates view models and notifies the view layer when a window should open or close.</summary>
+/// <summary>Создаёт модели представления и сообщает слою View об открытии или закрытии окна.</summary>
 public sealed class ViewModelManager : IViewModelNavigation, IDisposable
 {
     private readonly IModel _model;

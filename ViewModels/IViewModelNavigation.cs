@@ -2,7 +2,7 @@ using Shared;
 
 namespace ViewModels;
 
-/// <summary>Requests creation of editor windows without exposing WPF views to view models.</summary>
+/// <summary>Запрашивает создание окон редакторов, не связывая ViewModel с WPF-представлениями.</summary>
 public interface IViewModelNavigation
 {
     void OpenCarEditor(CarDto? car);

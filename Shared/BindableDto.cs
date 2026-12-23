@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace Shared
 {
-    /// <summary>Base class for DTOs that notify WPF bindings about property changes.</summary>
+    /// <summary>Базовый класс DTO, уведомляющих привязки WPF об изменении свойств.</summary>
     public abstract class BindableDto : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler? PropertyChanged;

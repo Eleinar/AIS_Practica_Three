@@ -1,6 +1,6 @@
 namespace ViewModels
 {
-    /// <summary>Small set of native dialogs requested by the WPF view model.</summary>
+    /// <summary>Интерфейс системных диалогов, которые может запрашивать ViewModel WPF.</summary>
     public interface IViewInteraction
     {
         bool ConfirmDelete(string itemDescription);

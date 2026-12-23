@@ -6,7 +6,7 @@ using System.Windows;
 
 namespace WpfView
 {
-    /// <summary>Provides the native dialogs needed by the view model.</summary>
+    /// <summary>Предоставляет системные диалоги, необходимые модели представления.</summary>
     public sealed class WpfViewInteraction : IViewInteraction
     {
         public bool ConfirmDelete(string itemDescription) =>

@@ -2,7 +2,7 @@ using System.Windows.Input;
 
 namespace ViewModels
 {
-    /// <summary>Command implementation for actions exposed by view models.</summary>
+    /// <summary>Реализация команды для действий, предоставляемых моделями представления.</summary>
     public sealed class RelayCommand : ICommand
     {
         private readonly Action _execute;

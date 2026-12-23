@@ -5,7 +5,7 @@ using System.Windows.Media.Imaging;
 
 namespace WpfView
 {
-    /// <summary>Converts image bytes stored in the DTO to an image source for WPF bindings.</summary>
+    /// <summary>Преобразует байты изображения из DTO в источник изображения для привязок WPF.</summary>
     public sealed class ImageBytesConverter : IValueConverter
     {
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)

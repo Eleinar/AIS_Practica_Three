@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace ViewModels
 {
-    /// <summary>Base class for presentation models with change notifications.</summary>
+    /// <summary>Базовый класс модели представления с уведомлениями об изменении свойств.</summary>
     public abstract class ViewModel : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler? PropertyChanged;
