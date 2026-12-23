@@ -30,7 +30,7 @@ public sealed class CarEditorViewModel : ViewModel
     public RelayCommand SaveCommand { get; }
     public RelayCommand ChooseImageCommand { get; }
     public RelayCommand ClearImageCommand { get; }
-    public event EventHandler? CloseRequested;
+    public event Action<ViewModel>? CloseRequested;
 
     private void Save()
     {
@@ -59,7 +59,7 @@ public sealed class CarEditorViewModel : ViewModel
             _model.OperationFailed -= failed;
         }
 
-        if (string.IsNullOrEmpty(ErrorMessage)) CloseRequested?.Invoke(this, EventArgs.Empty);
+        if (string.IsNullOrEmpty(ErrorMessage)) CloseRequested?.Invoke(this);
     }
 
     private void ChooseImage()

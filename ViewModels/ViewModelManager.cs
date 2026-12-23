@@ -17,14 +17,14 @@ public sealed class ViewModelManager : IViewModelNavigation, IDisposable
         _viewInteraction = viewInteraction ?? throw new ArgumentNullException(nameof(viewInteraction));
     }
 
-    public event EventHandler<ViewModelEventArgs>? ViewReady;
-    public event EventHandler<ViewModelEventArgs>? ViewCloseRequested;
+    public event Action<ViewModelEventArgs>? ViewReady;
+    public event Action<ViewModelEventArgs>? ViewCloseRequested;
 
     public MainViewModel CreateMainViewModel()
     {
         if (_mainViewModel != null) return _mainViewModel;
         _mainViewModel = new MainViewModel(_model, _viewInteraction, this);
-        ViewReady?.Invoke(this, new ViewModelEventArgs(_mainViewModel));
+        ViewReady?.Invoke(new ViewModelEventArgs(_mainViewModel));
         return _mainViewModel;
     }
 
@@ -33,21 +33,18 @@ public sealed class ViewModelManager : IViewModelNavigation, IDisposable
         MainViewModel main = _mainViewModel ?? throw new InvalidOperationException("Главное окно ещё не создано.");
         CarEditorViewModel viewModel = new(_model, _viewInteraction, main.Brands, car);
         viewModel.CloseRequested += OnEditorCloseRequested;
-        ViewReady?.Invoke(this, new ViewModelEventArgs(viewModel));
+        ViewReady?.Invoke(new ViewModelEventArgs(viewModel));
     }
 
     public void OpenBrandEditor(BrandDto? brand)
     {
         BrandEditorViewModel viewModel = new(_model, brand);
         viewModel.CloseRequested += OnEditorCloseRequested;
-        ViewReady?.Invoke(this, new ViewModelEventArgs(viewModel));
+        ViewReady?.Invoke(new ViewModelEventArgs(viewModel));
     }
 
-    private void OnEditorCloseRequested(object? sender, EventArgs e)
-    {
-        if (sender is ViewModel viewModel)
-            ViewCloseRequested?.Invoke(this, new ViewModelEventArgs(viewModel));
-    }
+    private void OnEditorCloseRequested(ViewModel viewModel) =>
+        ViewCloseRequested?.Invoke(new ViewModelEventArgs(viewModel));
 
     public void Dispose()
     {

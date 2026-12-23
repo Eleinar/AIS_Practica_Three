@@ -21,7 +21,7 @@ public sealed class BrandEditorViewModel : ViewModel
     public string WindowTitle => IsEditing ? "Изменение бренда" : "Добавление бренда";
     public string ErrorMessage { get => _errorMessage; private set => SetProperty(ref _errorMessage, value); }
     public RelayCommand SaveCommand { get; }
-    public event EventHandler? CloseRequested;
+    public event Action<ViewModel>? CloseRequested;
 
     private void Save()
     {
@@ -44,6 +44,6 @@ public sealed class BrandEditorViewModel : ViewModel
             _model.OperationFailed -= failed;
         }
 
-        if (string.IsNullOrEmpty(ErrorMessage)) CloseRequested?.Invoke(this, EventArgs.Empty);
+        if (string.IsNullOrEmpty(ErrorMessage)) CloseRequested?.Invoke(this);
     }
 }

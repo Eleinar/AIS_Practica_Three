@@ -19,7 +19,7 @@ public sealed class ViewManager : IDisposable
     public Window? MainWindow { get; private set; }
     public void Start() => _viewModelManager.CreateMainViewModel();
 
-    private void OnViewReady(object? sender, ViewModelEventArgs e)
+    private void OnViewReady(ViewModelEventArgs e)
     {
         View view = e.ViewModel switch
         {
@@ -44,7 +44,7 @@ public sealed class ViewManager : IDisposable
         view.ShowDialog();
     }
 
-    private void OnViewCloseRequested(object? sender, ViewModelEventArgs e)
+    private void OnViewCloseRequested(ViewModelEventArgs e)
     {
         if (_views.TryGetValue(e.ViewModel, out View? view)) view.Close();
     }
